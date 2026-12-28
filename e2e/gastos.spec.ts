@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { VERSION_LEGAL } from "../src/features/cuenta/version";
 
 // Necesita el Supabase local (ver AGENTS.md); sin él, se omite.
 const URL_API = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -34,6 +35,7 @@ async function cuenta(nombre: string) {
   });
   expect(error).toBeNull();
   await supabase.from("profiles").update({ display_name: nombre }).eq("id", data.user!.id);
+  await supabase.from("legal_acceptances").insert({ version: VERSION_LEGAL });
 
   return { supabase, galletas };
 }

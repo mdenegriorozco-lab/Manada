@@ -78,9 +78,12 @@ export default function PaginaBienvenida() {
             </TarjetaMascota>
           ))}
         </div>
-        <p className="pb-6 text-sm">
+        <p className="flex gap-6 pb-6 text-sm">
           <Link href="/privacidad" className="inline-flex min-h-11 items-center underline underline-offset-4">
             Privacidad
+          </Link>
+          <Link href="/terminos" className="inline-flex min-h-11 items-center underline underline-offset-4">
+            Términos
           </Link>
         </p>
       </section>

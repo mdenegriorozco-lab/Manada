@@ -6,6 +6,7 @@ export function EnlacesDeCuenta() {
       <h2 className="mb-2 px-4 text-base">Tus datos</h2>
       <List>
         <FilaEnlace href="/privacidad" title="Cómo cuidamos tu privacidad" />
+        <FilaEnlace href="/terminos" title="Términos de uso" />
         <FilaEnlace href="/ajustes/cuenta" title="Borrar tu cuenta" />
       </List>
     </section>

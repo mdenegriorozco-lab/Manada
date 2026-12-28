@@ -29,7 +29,12 @@ export default async function PaginaEntrar({ searchParams }: PageProps<"/entrar"
         errorInicial={motivo ? ERRORES_DE_REGRESO[motivo] : undefined}
       />
       <p className="mt-8 text-sm text-muted">
-        Al entrar aceptas cómo usamos tus datos. Lee{" "}
+        Usamos tu correo para crear tu cuenta y dejarte entrar. Antes de empezar te pediremos
+        aceptar los{" "}
+        <Link href="/terminos" className="underline underline-offset-4">
+          términos de uso
+        </Link>{" "}
+        y{" "}
         <Link href="/privacidad" className="underline underline-offset-4">
           tu privacidad en Manada
         </Link>

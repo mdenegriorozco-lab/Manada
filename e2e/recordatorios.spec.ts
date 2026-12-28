@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { expect, test, type APIRequestContext, type Browser } from "@playwright/test";
+import { VERSION_LEGAL } from "../src/features/cuenta/version";
 import { hoyEn } from "../src/lib/fechas";
 import type { Database } from "../src/lib/supabase/database.types";
 
@@ -45,6 +46,7 @@ async function persona(browser: Browser, nombre: string) {
   expect(error).toBeNull();
   const id = data.user!.id;
   await supabase.from("profiles").update({ display_name: nombre }).eq("id", id);
+  await supabase.from("legal_acceptances").insert({ version: VERSION_LEGAL });
 
   const contexto = await browser.newContext();
   await contexto.addCookies(

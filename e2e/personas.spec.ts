@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { VERSION_LEGAL } from "../src/features/cuenta/version";
 
 // Necesita el Supabase local (ver AGENTS.md); sin él, se omite.
 const URL_SUPABASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -46,6 +47,7 @@ async function persona(browser: Browser, nombre: string) {
   expect(sesion.error).toBeNull();
   const id = sesion.data.user!.id;
   await supabase.from("profiles").update({ display_name: nombre }).eq("id", id);
+  await supabase.from("legal_acceptances").insert({ version: VERSION_LEGAL });
 
   const contexto = await browser.newContext();
   await contexto.addCookies(
@@ -98,6 +100,8 @@ test("quien recibe el link crea su cuenta, acepta y solo puede ver", async ({ pa
   await page.getByLabel(/código/i).fill(await codigoDe(correo));
   await page.locator("form button[type=submit]").click();
   await page.getByLabel("Tu nombre").fill("Leo");
+  await page.getByRole("checkbox", { name: /14 años o más/ }).check();
+  await page.getByRole("checkbox", { name: /Autorizo/ }).check();
   await page.getByRole("button", { name: "Guardar y continuar" }).click();
 
   // Vuelve a la misma invitación, no a la pantalla inicial.

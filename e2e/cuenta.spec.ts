@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { expect, test, type Browser } from "@playwright/test";
+import { VERSION_LEGAL } from "../src/features/cuenta/version";
 
 // Las que crean cuentas necesitan el Supabase local (ver AGENTS.md); sin él, se omiten.
 const URL_SUPABASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -32,6 +33,7 @@ async function persona(browser: Browser, nombre: string) {
   const sesion = await supabase.auth.verifyOtp({ email, token, type: "email" });
   expect(sesion.error).toBeNull();
   await supabase.from("profiles").update({ display_name: nombre }).eq("id", sesion.data.user!.id);
+  await supabase.from("legal_acceptances").insert({ version: VERSION_LEGAL });
 
   const contexto = await browser.newContext();
   await contexto.addCookies(
@@ -44,6 +46,12 @@ test("la privacidad se lee sin cuenta, desde el ingreso", async ({ page }) => {
   await page.goto("/entrar");
   await page.getByRole("link", { name: /privacidad/i }).click();
   await expect(page.getByRole("heading", { name: "Tu privacidad en Manada" })).toBeVisible();
+});
+
+test("los términos se leen sin cuenta, desde el ingreso", async ({ page }) => {
+  await page.goto("/entrar");
+  await page.getByRole("link", { name: "términos de uso" }).click();
+  await expect(page.getByRole("heading", { name: "Términos de uso de Manada" })).toBeVisible();
 });
 
 test("borrar la cuenta se lleva lo propio y deja lo compartido", async ({ browser }) => {

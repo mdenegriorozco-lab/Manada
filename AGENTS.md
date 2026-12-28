@@ -19,7 +19,7 @@ Lo que parezca útil pero no esté pedido se propone; no se construye.
 | Invitaciones y roles | `src/features/miembros` | `/invitacion/[token]`, `/mascotas/[id]/personas` |
 | Gastos | `src/features/gastos` | `/gastos/**` |
 | Instalación y avisos | `src/features/avisos` | `/ajustes/avisos`, `/api/recordatorios`, `public/sw.js` |
-| Cuenta y privacidad | `src/features/cuenta` | `/ajustes/cuenta`, `/privacidad`, `/cuenta-borrada` |
+| Cuenta y privacidad | `src/features/cuenta` | `/bienvenida`, `/ajustes/cuenta`, `/privacidad`, `/terminos`, `/cuenta-borrada` |
 
 - Las páginas en `src/app` solo cargan datos y componen piezas de su carpeta.
 - Trabaja en una rama propia y abre un pull request. No edites la carpeta de otra parte.
