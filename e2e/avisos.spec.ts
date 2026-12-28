@@ -28,6 +28,8 @@ async function entrarANuevaCuenta(page: Page) {
   await page.goto("/ajustes/avisos");
   await entrar(page, correo);
   await page.getByLabel("Tu nombre").fill("Ana");
+  await page.getByRole("checkbox", { name: /14 años o más/ }).check();
+  await page.getByRole("checkbox", { name: /Autorizo/ }).check();
   await page.getByRole("button", { name: "Guardar y continuar" }).click();
   await expect(page).toHaveURL(/\/ajustes\/avisos$/);
   return correo;

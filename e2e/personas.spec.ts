@@ -100,6 +100,8 @@ test("quien recibe el link crea su cuenta, acepta y solo puede ver", async ({ pa
   await page.getByLabel(/código/i).fill(await codigoDe(correo));
   await page.locator("form button[type=submit]").click();
   await page.getByLabel("Tu nombre").fill("Leo");
+  await page.getByRole("checkbox", { name: /14 años o más/ }).check();
+  await page.getByRole("checkbox", { name: /Autorizo/ }).check();
   await page.getByRole("button", { name: "Guardar y continuar" }).click();
 
   // Vuelve a la misma invitación, no a la pantalla inicial.

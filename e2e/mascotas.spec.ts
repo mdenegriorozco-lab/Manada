@@ -50,6 +50,8 @@ async function entrar(page: Page, correo: string, nombre?: string) {
   await page.locator("form button[type=submit]").click();
   if (nombre) {
     await page.getByLabel("Tu nombre").fill(nombre);
+    await page.getByRole("checkbox", { name: /14 años o más/ }).check();
+    await page.getByRole("checkbox", { name: /Autorizo/ }).check();
     await page.getByRole("button", { name: "Guardar y continuar" }).click();
   }
   await expect(page).toHaveURL(/\/mascotas$/);
