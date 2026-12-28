@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { FormMessage } from "@/components/FormMessage";
 import { PageHeader } from "@/components/PageHeader";
 import { leerContacto } from "@/features/cuenta/contacto";
+import {
+  ENLACE,
+  EnlaceCorreo,
+  Lista,
+  QuienResponde,
+  Seccion,
+  Vigencia,
+} from "@/features/cuenta/Documento";
 import { getUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -11,32 +17,13 @@ export const metadata: Metadata = {
   description: "Qué datos guarda Manada, para qué, quién los ve y cómo borrarlos.",
 };
 
-const ENLACE = "underline underline-offset-4";
-
-function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <section className="mt-8 flex flex-col gap-3">
-      <h2>{titulo}</h2>
-      {children}
-    </section>
-  );
-}
-
-function Lista({ children }: { children: ReactNode }) {
-  return <ul className="flex list-disc flex-col gap-2 pl-5">{children}</ul>;
-}
-
 export default async function PaginaPrivacidad() {
   // En la app instalada no hay botón de atrás: la flecha regresa a donde estaba.
   const volver = (await getUser())
     ? { href: "/ajustes", texto: "Volver a Ajustes" }
     : { href: "/", texto: "Volver al inicio" };
   const { responsable, correo } = leerContacto(process.env);
-  const contacto = correo && (
-    <a href={`mailto:${correo}`} className={`${ENLACE} break-all`}>
-      {correo}
-    </a>
-  );
+  const registro = process.env.PRIVACIDAD_REGISTRO?.trim();
 
   return (
     <main className="mx-auto w-full max-w-[40rem] px-4 pt-(--arriba) [--arriba:calc(0.75rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
@@ -46,18 +33,14 @@ export default async function PaginaPrivacidad() {
         vendemos tus datos, no mostramos publicidad y no los usamos para entrenar inteligencia
         artificial.
       </p>
-      <p className="mt-2 text-sm text-muted">Última actualización: 28 de diciembre de 2026.</p>
+      <Vigencia />
 
       <Seccion titulo="Quién responde por tus datos">
-        {responsable && <p>{responsable}.</p>}
-        {contacto ? (
-          <p>Para cualquier duda o pedido, escribe a {contacto}.</p>
-        ) : (
-          <FormMessage tono="info">
-            Todavía estamos completando los datos de contacto. Mientras tanto, habla con la persona
-            que te invitó a Manada.
-          </FormMessage>
-        )}
+        <QuienResponde responsable={responsable} correo={correo} />
+        <p>
+          Tus datos forman parte del banco de datos personales “Usuarios de Manada”
+          {registro ? `, inscrito con el código ${registro}` : null}.
+        </p>
       </Seccion>
 
       <Seccion titulo="Qué guardamos y para qué">
@@ -83,8 +66,16 @@ export default async function PaginaPrivacidad() {
           </li>
         </Lista>
         <p>
-          El correo y el nombre hacen falta para usar Manada. Todo lo demás es opcional. Evita
-          anotar datos delicados de personas en las notas.
+          El correo y el nombre hacen falta: sin ellos no podemos crear tu cuenta. Todo lo demás es
+          opcional, y si no lo das solo te pierdes esa función. Evita anotar datos delicados de
+          personas en las notas.
+        </p>
+        <p>
+          También guardamos qué versión de esta página y de los{" "}
+          <Link href="/terminos" className={ENLACE}>
+            términos de uso
+          </Link>{" "}
+          aceptaste, y cuándo. No tomamos decisiones automáticas sobre ti ni armamos perfiles.
         </p>
       </Seccion>
 
@@ -141,8 +132,18 @@ export default async function PaginaPrivacidad() {
           </li>
           <li>
             Pedir una copia de tus datos, corregirlos, borrarlos u oponerte a su uso
-            {contacto ? <> escribiendo a {contacto}</> : null}. Respondemos en 20 días si pides
-            verlos y en 10 días en los demás casos.
+            {correo ? (
+              <>
+                {" "}
+                escribiendo a <EnlaceCorreo correo={correo} />
+              </>
+            ) : null}
+            . Respondemos en 8 días hábiles si preguntas cómo los usamos, en 20 si pides verlos y en
+            10 en los demás casos.
+          </li>
+          <li>
+            Retirar tu autorización cuando quieras. Como sin tus datos la app no funciona, eso
+            significa borrar tu cuenta. Los avisos los puedes apagar aparte, en Ajustes.
           </li>
           <li>
             Si no estás conforme, puedes reclamar ante la Autoridad Nacional de Protección de Datos
@@ -153,14 +154,16 @@ export default async function PaginaPrivacidad() {
 
       <Seccion titulo="Menores de edad">
         <p>
-          Entre los 14 y los 17 años puedes usar Manada si entiendes esta página. Si tienes menos de
-          14, tu mamá, tu papá o tu tutor debe autorizarlo.
+          Manada es para personas de 14 años o más. Si tienes entre 14 y 17, lee esta página con
+          calma y pregúntanos lo que no entiendas. Si sabemos que una cuenta es de alguien menor de
+          14, la borramos.
         </p>
       </Seccion>
 
       <Seccion titulo="Si algo cambia">
         <p>
-          Actualizaremos esta página y su fecha. Si un problema de seguridad afecta tus datos, te
+          Actualizaremos esta página y su fecha. Si el cambio es importante, te lo mostraremos al
+          entrar y te pediremos aceptarlo. Si un problema de seguridad afecta tus datos, te
           avisaremos.
         </p>
       </Seccion>

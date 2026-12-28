@@ -1,13 +1,15 @@
 import { redirect } from "next/navigation";
 import { BottomNav } from "@/components/BottomNav";
 import { CapturaInstalacion } from "@/features/avisos/CapturaInstalacion";
+import { faltaAceptar } from "@/features/cuenta/aceptacion";
 import { faltaNombre, leerPerfil } from "@/features/miembros/perfil";
 import { requireUser } from "@/lib/supabase/server";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const { usuario, supabase } = await requireUser();
-  const [perfil, edita] = await Promise.all([
+  const [perfil, sinAceptar, edita] = await Promise.all([
     leerPerfil(usuario.id),
+    faltaAceptar(usuario.id),
     supabase
       .from("pet_members")
       .select("pet_id, pets!inner(archived_at)")
@@ -16,7 +18,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       .is("pets.archived_at", null)
       .limit(1),
   ]);
-  if (faltaNombre(perfil)) redirect("/bienvenida");
+  if (faltaNombre(perfil) || sinAceptar) redirect("/bienvenida");
   // Sin este dato la app sigue sirviendo: solo falta el atajo para anotar.
   if (edita.error) console.error("No se pudo saber si puede anotar:", edita.error.message);
 

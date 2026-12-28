@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { faltaAceptar } from "@/features/cuenta/aceptacion";
 import { faltaNombre, leerPerfil } from "@/features/miembros/perfil";
 import { conNext, rutaSegura } from "@/lib/rutas";
 import { createClient } from "@/lib/supabase/server";
@@ -34,6 +35,9 @@ export async function GET(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims.sub) return error("sesion");
 
-  const perfil = await leerPerfil(data.claims.sub);
-  return ir(faltaNombre(perfil) ? conNext("/bienvenida", next) : next);
+  const [perfil, sinAceptar] = await Promise.all([
+    leerPerfil(data.claims.sub),
+    faltaAceptar(data.claims.sub),
+  ]);
+  return ir(faltaNombre(perfil) || sinAceptar ? conNext("/bienvenida", next) : next);
 }

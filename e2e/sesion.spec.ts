@@ -30,6 +30,24 @@ test("entrar con código, poner el nombre y salir", async ({ page }) => {
 
   await expect(page).toHaveURL(/\/bienvenida/);
   await page.getByLabel("Tu nombre").fill("Ana");
+  const terminos = page.getByRole("checkbox", { name: /14 años o más/ });
+  const datos = page.getByRole("checkbox", { name: /Autorizo que Manada use mis datos/ });
+  await expect(terminos).not.toBeChecked();
+  await expect(datos).not.toBeChecked();
+
+  // Sin las dos casillas no sigue, conserva lo escrito y tampoco abre el resto de la app.
+  await terminos.check();
+  await page.getByRole("button", { name: "Guardar y continuar" }).click();
+  await expect(page.getByText(/Sin tu autorización no podemos/)).toBeVisible();
+  await expect(page.getByLabel("Tu nombre")).toHaveValue("Ana");
+  await expect(terminos).toBeChecked();
+  await page.goto("/hoy");
+  await expect(page).toHaveURL(/\/bienvenida/);
+
+  await page.goto("/bienvenida?next=%2Fgastos");
+  await page.getByLabel("Tu nombre").fill("Ana");
+  await terminos.check();
+  await datos.press("Space");
   await page.getByRole("button", { name: "Guardar y continuar" }).click();
   await expect(page).toHaveURL(/\/gastos$/);
 
@@ -39,4 +57,15 @@ test("entrar con código, poner el nombre y salir", async ({ page }) => {
   await expect(page).not.toHaveURL(/\/ajustes/);
   await page.goto("/hoy");
   await expect(page).toHaveURL(/\/entrar/);
+});
+
+test("quien no acepta puede borrar su cuenta ahí mismo", async ({ page }) => {
+  test.skip(!LOCAL, "Falta el Supabase local");
+  await page.goto("/entrar");
+  await entrar(page, `caro-${Date.now()}@example.com`);
+  await expect(page).toHaveURL(/\/bienvenida/);
+  await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
+  await page.getByLabel("Escribe BORRAR para confirmar").fill("BORRAR");
+  await page.getByRole("button", { name: "Sí, borrar mi cuenta" }).click();
+  await expect(page.getByRole("heading", { name: "Borramos tu cuenta" })).toBeVisible();
 });

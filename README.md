@@ -46,7 +46,7 @@ src/
   app/
     (publico)/        portada, /entrar, /invitacion/[token]
     (app)/            /hoy (calendario), /mascotas, /gastos, /ajustes (con sesión)
-    bienvenida/       pide el nombre la primera vez
+    bienvenida/       pide el nombre y la aceptación la primera vez
     auth/callback/    último paso del ingreso
     manifest.ts
   features/           una carpeta por área, para trabajar en paralelo
