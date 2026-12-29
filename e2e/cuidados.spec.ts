@@ -69,6 +69,7 @@ async function familia(browser: Browser) {
   return { rosa, mateo, lucia, toby: toby! };
 }
 
+const verHechos = (page: Page) => page.getByText(/^\d+ hechos?$/).click();
 const marcar = (page: Page, que: string) =>
   page.getByRole("button", { name: `Marcar como hecho: ${que} de Toby` });
 
@@ -100,14 +101,14 @@ test("crear un cuidado, marcarlo entre varias personas y deshacerlo", async ({ b
   await rosa.page.getByRole("button", { name: "Crear cuidado" }).click();
   // Vuelve al calendario, en el día del cuidado.
   await expect(rosa.page).toHaveURL(new RegExp(`/hoy\\?dia=${HOY}$`));
-  await rosa.page.getByRole("region", { name: "Toby" }).getByRole("link", { name: "Pastilla" }).first().click();
+  await rosa.page.getByRole("link", { name: "Pastilla" }).first().click();
   await rosa.page.getByRole("link", { name: "Ver todas las fechas y el historial" }).click();
   await expect(rosa.page.getByRole("heading", { level: 1, name: "Pastilla" })).toBeVisible();
   await expect(rosa.page.getByText("Cada día a las 8:00 a. m.")).toBeVisible();
 
   // Rosa y Lucía ven a quién le toca; Lucía no puede marcar ni crear.
   await rosa.page.goto("/hoy");
-  await expect(rosa.page.getByText("Le toca a Mateo a las 8:00 a. m.").first()).toBeVisible();
+  await expect(rosa.page.getByText(/Le toca a Mateo/).first()).toBeVisible();
   await lucia.page.goto("/hoy");
   await expect(lucia.page.getByRole("link", { name: "Pastilla" }).first()).toBeVisible();
   await expect(lucia.page.getByRole("button", { name: /Marcar/ })).toHaveCount(0);
@@ -117,15 +118,22 @@ test("crear un cuidado, marcarlo entre varias personas y deshacerlo", async ({ b
 
   // Mateo lo marca. Rosa, con la pantalla vieja, se entera de quién fue.
   await mateo.page.goto("/hoy");
-  await expect(mateo.page.getByText("Te toca a ti a las 8:00 a. m.").first()).toBeVisible();
+  await expect(mateo.page.getByText(/Te toca a ti/).first()).toBeVisible();
   await marcar(mateo.page, "Pastilla").first().click();
   await expect(mateo.page.getByText("Marcado como hecho.")).toBeVisible();
+  await verHechos(mateo.page);
   await expect(mateo.page.getByText(/^Lo hiciste tú a las?/)).toBeVisible();
   await marcar(rosa.page, "Pastilla").first().click();
   await expect(rosa.page.getByText(/^Ya estaba marcado\. Lo hizo Mateo/)).toBeVisible();
 
   await mateo.page.getByRole("button", { name: "Hecho. Deshacer: Pastilla de Toby" }).click();
   await expect(mateo.page.getByText("Volvió a quedar pendiente.")).toBeVisible();
+
+  // Quien se equivoca lo deshace desde el mismo aviso.
+  await marcar(mateo.page, "Pastilla").first().click();
+  await mateo.page.getByRole("button", { name: "Deshacer", exact: true }).click();
+  await expect(mateo.page.getByText("Volvió a quedar pendiente.")).toBeVisible();
+  await expect(marcar(mateo.page, "Pastilla").first()).toBeVisible();
 
   for (const { errores } of [rosa, mateo, lucia]) expect(errores).toEqual([]);
 });
@@ -147,9 +155,9 @@ test("lo atrasado, omitir, el responsable de una vez y el calendario", async ({ 
     .single();
 
   await mateo.page.goto("/hoy");
-  const deToby = mateo.page.getByRole("region", { name: "Toby" });
-  await expect(deToby.getByRole("heading", { name: "Atrasado" })).toBeVisible();
-  await deToby.getByRole("link", { name: "Baño" }).click();
+  const pasados = mateo.page.getByRole("region", { name: "Se pasó la hora" });
+  await expect(pasados.getByText(/^Tocaba/)).toBeVisible();
+  await pasados.getByRole("link", { name: "Baño" }).click();
   await mateo.page.getByLabel("Quién se encarga esta vez").selectOption({ label: "Mateo" });
   await expect(mateo.page.getByText("Te toca a ti", { exact: true })).toBeVisible();
   await mateo.page.getByLabel("Nota de esta vez").fill("Se escondió");
@@ -166,8 +174,9 @@ test("lo atrasado, omitir, el responsable de una vez y el calendario", async ({ 
   await mateo.page.getByRole("button", { name: "Deshacer" }).click();
   await mateo.page.goto("/hoy");
   await marcar(mateo.page, "Baño").click();
-  await expect(mateo.page.getByRole("heading", { name: "Atrasado" })).toHaveCount(0);
-  await expect(mateo.page.getByText(/^Lo hiciste tú a las?/)).toBeVisible();
+  await expect(pasados).toHaveCount(0);
+  await verHechos(mateo.page);
+  await expect(mateo.page.getByText(/[Ll]o hiciste tú a las?/)).toBeVisible();
 
   // Terminar es de dueños y cuidadores; borrar, solo de dueños; Lucía solo mira.
   await lucia.page.goto(`/cuidados/${bano!.id}`);
@@ -274,7 +283,7 @@ test("Hoy abre con lo atrasado y lo del día; el mes y anotar están a un toque"
     expect(error).toBeNull();
   }
   await page.goto("/hoy");
-  await expect(page.getByText("Falta 1 cuidado de hoy y hay 1 atrasado.")).toBeInViewport();
+  await expect(page.getByText("0 de 2 listos")).toBeInViewport();
   await expect(marcar(page, "Baño")).toBeInViewport();
   await expect(marcar(page, "Paseo")).toBeInViewport();
   await expect(page.getByRole("table")).toHaveCount(0);
@@ -284,13 +293,14 @@ test("Hoy abre con lo atrasado y lo del día; el mes y anotar están a un toque"
   await expect(page.getByRole("heading", { level: 1, name: "Baño" })).toBeVisible();
   await page.getByRole("link", { name: "Volver al calendario" }).click();
 
-  await page.getByRole("link", { name: "Semana siguiente" }).click();
-  await expect(page).toHaveURL(new RegExp(`/hoy\\?dia=${sumarDias(HOY, 7)}$`));
-  await page.getByRole("link", { name: "Volver a hoy" }).click();
   await page.getByRole("link", { name: "Ver mes" }).click();
   await expect(page.getByRole("table")).toBeVisible();
-  await page.getByRole("link", { name: "Ver semana" }).click();
+  await page.getByRole("link", { name: "Ver hoy" }).click();
   await expect(page.getByRole("table")).toHaveCount(0);
+  await page.goto(`/hoy?dia=${sumarDias(HOY, 1)}`);
+  await page.getByRole("link", { name: "Semana siguiente" }).click();
+  await expect(page).toHaveURL(new RegExp(`/hoy\\?dia=${sumarDias(HOY, 8)}$`));
+  await page.getByRole("link", { name: "Volver a hoy" }).click();
 
   await secciones.getByRole("button", { name: "Anotar" }).click();
   await page.getByRole("dialog").getByRole("link", { name: /Un gasto/ }).click();

@@ -30,6 +30,7 @@ export function FiltroPersona({
         onChange={(e) => cambiar(e.target.value)}
       >
         <option value="">De todos</option>
+        <option value="mio">Lo mío</option>
         <option value="nadie">Sin responsable</option>
         {personas.map((p) => (
           <option key={p.id} value={p.id}>

@@ -361,7 +361,7 @@ isOneToOne: false
                            },
 "preview_invitation":
 { Args: { "p_token": string }; Returns: {
-              "expires_at": string,"pet_name": string,"pet_photo_path": string,"role": Database["public"]['Enums']["member_role"]
+              "collar_color": string,"expires_at": string,"invited_by": string,"pet_name": string,"pet_photo_path": string,"role": Database["public"]['Enums']["member_role"]
             }[]
                            },
 "register_push_subscription":

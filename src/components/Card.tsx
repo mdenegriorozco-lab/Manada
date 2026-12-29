@@ -22,16 +22,19 @@ export function ListRow({
   title,
   detail,
   trailing,
+  envuelve = false,
 }: {
   leading?: ReactNode;
   title: ReactNode;
   detail?: ReactNode;
   trailing?: ReactNode;
+  /** Con letra grande, lo del final baja a otra línea en vez de aplastar el título. */
+  envuelve?: boolean;
 }) {
   return (
-    <li className="relative flex min-h-16 items-center gap-3 px-4 py-3">
+    <li className={cx("relative flex min-h-16 items-center gap-3 px-4 py-3", envuelve && "flex-wrap")}>
       {leading}
-      <div className="min-w-0 flex-1">
+      <div className={cx("min-w-0 flex-1", envuelve && "basis-24")}>
         <p className="font-semibold">{title}</p>
         {detail && <p className="text-sm text-muted">{detail}</p>}
       </div>

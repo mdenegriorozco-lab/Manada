@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/Button";
 import { Card } from "@/components/Card";
+import { CollarPuesto } from "@/components/Collar";
 import { EmptyState } from "@/components/EmptyState";
 import { FormMessage } from "@/components/FormMessage";
+import { Icono } from "@/components/Icono";
 import { Logo } from "@/components/Logo";
 import { AceptarInvitacion } from "@/features/miembros/AceptarInvitacion";
 import { leerInvitacion } from "@/features/miembros/invitacion";
-import { ROL } from "@/features/miembros/roles";
+import { INVITADO } from "@/features/miembros/roles";
 import { conNext, rutaSegura } from "@/lib/rutas";
 import { getUser } from "@/lib/supabase/server";
 
@@ -25,23 +27,26 @@ export default async function PaginaInvitacion({ params }: PageProps<"/invitacio
       <Logo />
       {invitacion.estado === "vigente" ? (
         <>
-          <div className="flex items-center gap-4">
-            <span
-              aria-hidden="true"
-              className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary font-heading text-4xl font-bold text-on-primary"
-            >
-              {invitacion.fotoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- foto privada con URL firmada
-                <img src={invitacion.fotoUrl} alt="" className="size-full object-cover" />
-              ) : (
-                Array.from(invitacion.mascota.trim())[0]?.toLocaleUpperCase("es-PE")
-              )}
-            </span>
-            <h1 className="min-w-0 break-words">Te invitaron a la manada de {invitacion.mascota}</h1>
+          <div className="flex flex-col gap-3 text-center">
+            <div className="-mx-5">
+              <CollarPuesto nombre={invitacion.mascota} color={invitacion.color} fotoUrl={invitacion.fotoUrl} size="lg" />
+            </div>
+            <h1 className="min-w-0 break-words">
+              {invitacion.invita
+                ? `${invitacion.invita} te invita a cuidar a ${invitacion.mascota}`
+                : `Te invitaron a cuidar a ${invitacion.mascota}`}
+            </h1>
           </div>
           <Card>
-            <h2>Entrarás como {ROL[invitacion.rol].nombre}</h2>
-            <p className="mt-1 text-muted">{ROL[invitacion.rol].puede}</p>
+            <h2 className="text-lg">{invitacion.rol === "viewer" ? "Podrás ver, sin cambiar nada" : "Podrás"}</h2>
+            <ul className="mt-2 flex flex-col gap-2">
+              {INVITADO[invitacion.rol === "viewer" ? "viewer" : "caregiver"].podras.map((texto) => (
+                <li key={texto} className="flex items-center gap-3">
+                  <Icono nombre="listo" className="size-5" />
+                  {texto}
+                </li>
+              ))}
+            </ul>
           </Card>
           {usuario ? (
             <div className="flex flex-col gap-3">
