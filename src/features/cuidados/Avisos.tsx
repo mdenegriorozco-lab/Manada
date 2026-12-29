@@ -12,7 +12,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { cx } from "@/components/cx";
-import type { Resultado } from "./acciones";
+import { reabrirEvento, type Resultado } from "./acciones";
 import { HojaVacuna } from "./GuardarVacuna";
 import type { VacunaPorGuardar } from "./vacuna";
 
@@ -51,7 +51,7 @@ export function Avisos({ children }: { children: ReactNode }) {
     // Si lo que se tocó ya no está, el foco no debe perderse.
     if (document.activeElement === document.body) caja.current?.focus({ preventScroll: true });
     if (!aviso.ok) return;
-    const reloj = setTimeout(() => setAviso(null), 6000);
+    const reloj = setTimeout(() => setAviso(null), aviso.deshacer ? 10_000 : 6000);
     return () => clearTimeout(reloj);
   }, [aviso]);
 
@@ -89,11 +89,26 @@ export function Avisos({ children }: { children: ReactNode }) {
           <div
             key={aviso.vez}
             className={cx(
-              "pointer-events-auto mx-auto flex max-w-[37.5rem] items-center justify-between gap-3 rounded-button px-4 py-2 text-on-primary",
+              "pointer-events-auto mx-auto flex max-w-[37.5rem] flex-wrap items-center justify-between gap-x-3 rounded-button px-4 py-2 text-on-primary",
               aviso.ok ? "bg-ink" : "bg-danger",
             )}
           >
-            <p>{aviso.mensaje}</p>
+            <p className="min-w-0 flex-1 basis-32 break-words">{aviso.mensaje}</p>
+            {aviso.deshacer && (
+              <button
+                type="button"
+                onClick={() => {
+                  const id = aviso.deshacer!;
+                  setAviso(null);
+                  startTransition(async () => {
+                    await ejecutar(() => reabrirEvento(id));
+                  });
+                }}
+                className="min-h-11 shrink-0 cursor-pointer rounded-input bg-surface px-4 font-bold text-ink"
+              >
+                Deshacer
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setAviso(null)}

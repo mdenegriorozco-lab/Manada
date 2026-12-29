@@ -4,8 +4,10 @@ import { Card, FilaEnlace, List } from "@/components/Card";
 import { CollarPuesto, type CollarColor } from "@/components/Collar";
 import { FormMessage } from "@/components/FormMessage";
 import { Icono } from "@/components/Icono";
-import { hoyDeLaPersona, leerMascota, leerPesos, leerRegistros } from "@/features/mascotas/datos";
+import { Agregados } from "@/features/mascotas/Agregados";
+import { hoyDeLaPersona, leerMascota, leerPesos, leerRegistros, leerTitulosActivos } from "@/features/mascotas/datos";
 import { edad, formatKg } from "@/features/mascotas/formato";
+import { resumenCuidados } from "@/features/mascotas/rutina";
 import { ESPECIES, puedeAgregar, SEXOS } from "@/features/mascotas/modelo";
 import { formatFecha } from "@/lib/fechas";
 
@@ -17,13 +19,15 @@ export async function generateMetadata({ params }: PageProps<"/mascotas/[id]">):
   return { title: mascota.name };
 }
 
-export default async function PaginaPerfil({ params }: PageProps<"/mascotas/[id]">) {
+export default async function PaginaPerfil({ params, searchParams }: PageProps<"/mascotas/[id]">) {
   const { id } = await params;
   const { mascota, fotoUrl, rol } = await leerMascota(id);
-  const [registros, pesos, hoy] = await Promise.all([
+  const [registros, pesos, hoy, activos, { agregados }] = await Promise.all([
     leerRegistros(id),
     leerPesos(id),
     hoyDeLaPersona(),
+    leerTitulosActivos(id),
+    searchParams,
   ]);
   const alergias = registros.filter((r) => r.kind === "allergy");
 
@@ -41,7 +45,15 @@ export default async function PaginaPerfil({ params }: PageProps<"/mascotas/[id]
     ["Esterilización", mascota.neutered === null ? "Sin anotar" : mascota.neutered ? "Sí" : "No"],
   ];
 
+  const anotados = datos.filter(([, valor]) => valor !== "Sin anotar");
+  const recien = typeof agregados === "string" && /^\d{1,2}$/.test(agregados) ? Number(agregados) : 0;
+
   const secciones = [
+    {
+      href: "/cuidados",
+      titulo: "Cuidados",
+      detalle: activos.size > 0 ? resumenCuidados([...activos]) : "Todavía no tiene",
+    },
     {
       href: `/mascotas/${id}/salud`,
       titulo: "Salud",
@@ -110,6 +122,8 @@ export default async function PaginaPerfil({ params }: PageProps<"/mascotas/[id]
           <FormMessage tono="info">{mascota.name} está en el archivo.</FormMessage>
         )}
 
+        {recien > 0 && <Agregados cuantos={recien} mascota={mascota.name} />}
+
         <List>
           {secciones.map(({ href, titulo, detalle }) => (
             <FilaEnlace key={href} href={href} title={titulo} detail={detalle} />
@@ -118,18 +132,34 @@ export default async function PaginaPerfil({ params }: PageProps<"/mascotas/[id]
 
         <Card>
           <dl className="grid grid-cols-2 gap-4">
-            {datos.map(([nombre, valor]) => (
+            {anotados.map(([nombre, valor]) => (
               <div key={nombre}>
                 <dt className="text-sm text-muted">{nombre}</dt>
                 <dd className="font-semibold break-words">{valor}</dd>
               </div>
             ))}
           </dl>
+          {anotados.length < datos.length && (
+            <p className="mt-3 text-sm text-muted">
+              {`Falta anotar: ${datos
+                .filter((d) => !anotados.includes(d))
+                .map(([nombre]) => nombre.toLocaleLowerCase("es-PE"))
+                .join(", ")}.`}
+              {rol === "owner" && (
+                <>
+                  {" "}
+                  <Link href={`/mascotas/${id}/editar`} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">
+                    Completar datos
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
         </Card>
 
         <Card className="flex flex-col gap-3">
           <div>
-            <h3>Alergias</h3>
+            <h2 className="text-lg">Alergias</h2>
             <p className="break-words">
               {alergias.length > 0
                 ? alergias.map((a) => a.title).join(", ")
@@ -137,7 +167,7 @@ export default async function PaginaPerfil({ params }: PageProps<"/mascotas/[id]
             </p>
           </div>
           <div>
-            <h3>Qué come</h3>
+            <h2 className="text-lg">Qué come</h2>
             <p className="break-words whitespace-pre-line">{mascota.diet_note ?? "Sin anotar."}</p>
           </div>
         </Card>

@@ -74,9 +74,11 @@ export function Marca({
         if (guardando) return;
         iniciar(async () => {
           setVisible(estado === "pending" ? "done" : "pending");
-          await ejecutar(() =>
-            estado === "pending" ? marcarEvento({ id, estado: "done" }) : reabrirEvento(id),
-          );
+          await ejecutar(async () => {
+            if (estado !== "pending") return reabrirEvento(id);
+            const resultado = await marcarEvento({ id, estado: "done" });
+            return resultado.recien ? { ...resultado, deshacer: id } : resultado;
+          });
         });
       }}
       className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-transform active:scale-90"

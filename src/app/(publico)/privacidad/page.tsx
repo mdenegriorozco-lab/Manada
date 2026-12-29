@@ -95,8 +95,8 @@ export default async function PaginaPrivacidad() {
             incluidos los gastos. No ven tu correo ni tus otras mascotas.
           </li>
           <li>
-            Quien tenga un link de invitación vigente ve el nombre y la foto de la mascota. El link
-            vence a los 7 días.
+            Quien tenga un link de invitación vigente ve el nombre y la foto de la mascota, y el
+            nombre de quien invita. El link vence a los 7 días.
           </li>
           <li>
             Quien administra Manada puede acceder a la base de datos, solo para mantener el

@@ -18,9 +18,14 @@ export function ListaPersonas({
   miRol,
   personas,
   pendientes,
-}: Omit<DatosPersonas, "mascota"> & { mascota: { id: string; nombre: string } }) {
+  invitar = false,
+}: Omit<DatosPersonas, "mascota"> & {
+  mascota: { id: string; nombre: string };
+  /** Abre de una vez la hoja para invitar. */
+  invitar?: boolean;
+}) {
   const esDueno = miRol === "owner";
-  const [hoja, setHoja] = useState<Hoja>();
+  const [hoja, setHoja] = useState<Hoja | undefined>(invitar && esDueno ? { tipo: "invitar" } : undefined);
   const [mensaje, setMensaje] = useState<{ tono: "ok" | "error"; texto: string }>();
   const [anulando, empezar] = useTransition();
   const mensajeRef = useRef<HTMLDivElement>(null);
@@ -128,7 +133,7 @@ export function ListaPersonas({
       <Sheet
         open={hoja !== undefined}
         onClose={() => setHoja(undefined)}
-        title={hoja?.tipo === "persona" ? hoja.persona.nombre : `Invitar a cuidar a ${mascota.nombre}`}
+        title={hoja?.tipo === "persona" ? hoja.persona.nombre : `Invita a cuidar a ${mascota.nombre}`}
       >
         {hoja?.tipo === "invitar" && <Invitar petId={mascota.id} mascota={mascota.nombre} />}
         {hoja?.tipo === "persona" && (

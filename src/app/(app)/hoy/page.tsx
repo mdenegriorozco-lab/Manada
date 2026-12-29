@@ -5,20 +5,24 @@ import { buttonClass } from "@/components/Button";
 import { PageHeader } from "@/components/PageHeader";
 import { Avisos } from "@/features/cuidados/Avisos";
 import { Calendario } from "@/features/cuidados/Calendario";
-import { leerContexto, leerEventos, leerHoy } from "@/features/cuidados/datos";
+import { PedirAvisos } from "@/features/avisos/PedirAvisos";
+import { leerContexto, leerEventos, leerHoy, puedeEditar } from "@/features/cuidados/datos";
 import { DiaPorMascota } from "@/features/cuidados/DiaPorMascota";
-import { enlaceHoy, resumenDeHoy } from "@/features/cuidados/enlaces";
+import { enlaceHoy } from "@/features/cuidados/enlaces";
 import { FiltroPersona } from "@/features/cuidados/FiltroPersona";
-import { diaValido, mesValido, semanaDe, sumarMeses, tocaA } from "@/features/cuidados/mes";
+import { HoyPorUrgencia } from "@/features/cuidados/HoyPorUrgencia";
+import { diaValido, mesValido, porFechaYHora, semanaDe, sumarMeses } from "@/features/cuidados/mes";
 import { Semana } from "@/features/cuidados/Semana";
-import { mayuscula } from "@/features/cuidados/textos";
+import { leerSinCuidados } from "@/features/cuidados/sinCuidados";
+import { mayuscula, cuando, aLas, diaYHora } from "@/features/cuidados/textos";
+import { avance, esDe } from "@/features/cuidados/urgencia";
 import { SinMascotas } from "@/features/cuidados/Vacios";
 import { formatFecha, sumarDias } from "@/lib/fechas";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Hoy" };
 
-/** Lo atrasado y lo del día, con la semana arriba. El mes se abre con `?mes=`. */
+/** Hoy, por urgencia. Otros días se abren con `?dia=`, con su semana, y el mes con `?mes=`. */
 export default async function PaginaHoy({ searchParams }: PageProps<"/hoy">) {
   await requireUser();
   const [ctx, query] = await Promise.all([leerContexto(), searchParams]);
@@ -45,7 +49,7 @@ export default async function PaginaHoy({ searchParams }: PageProps<"/hoy">) {
   const personas = new Map(ctx.mascotas.flatMap((m) => m.cuidadores.map((c) => [c.id, c.nombre])));
   // Un filtro que ya no existe se ignora.
   const persona =
-    typeof query.persona === "string" && (query.persona === "nadie" || personas.has(query.persona))
+    typeof query.persona === "string" && (query.persona === "nadie" || query.persona === "mio" || personas.has(query.persona))
       ? query.persona
       : "todas";
 
@@ -53,24 +57,38 @@ export default async function PaginaHoy({ searchParams }: PageProps<"/hoy">) {
   const [desde, hasta] = mes
     ? [`${mes}-01`, sumarDias(`${sumarMeses(mes, 1)}-01`, -1)]
     : [semana[0], semana[6]];
+  const esHoy = !mes && dia === ctx.hoy;
   const [visibles, deHoy] = await Promise.all([
     leerEventos(
       ctx.mascotas.map((m) => m.id),
       desde,
       hasta,
     ),
-    dia === ctx.hoy ? leerHoy(ctx) : null,
+    esHoy ? leerHoy(ctx) : null,
   ]);
-  const suyos = (lista: typeof visibles = []) => lista.filter((e) => tocaA(e, persona));
+  const suyos = (lista: typeof visibles = []) => lista.filter((e) => esDe(e, persona, ctx.yo));
   const eventos = suyos(visibles);
   const delDia = deHoy ? suyos(deHoy.deHoy) : eventos.filter((e) => e.due_on === dia);
   const atrasados = suyos(deHoy?.atrasados);
 
   const filtros = { mes, dia, persona };
   const fecha = dia && formatFecha(dia, { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
-  const resumen =
-    deHoy &&
-    resumenDeHoy(delDia.filter((e) => e.status === "pending").length, atrasados.length, delDia.length);
+  const hechos = delDia.filter((e) => e.status !== "pending").length;
+  const total = delDia.length + atrasados.length;
+  const resumen = esHoy ? avance(hechos, total) : null;
+
+  const conAlgo = new Set([...delDia, ...atrasados, ...(deHoy?.proximos ?? [])].map((e) => e.pet_id));
+  const sinRutina =
+    esHoy && persona === "todas"
+      ? await leerSinCuidados(ctx.mascotas.filter((m) => puedeEditar(m) && !conAlgo.has(m.id)))
+      : [];
+
+  // A quien solo mira no le llegan avisos, así que no se le ofrecen.
+  const editables = new Map(ctx.mascotas.filter(puedeEditar).map((m) => [m.id, m.nombre]));
+  const ejemplo = [...(deHoy?.deHoy ?? []), ...(deHoy?.proximos ?? [])]
+    .filter((e) => e.status === "pending" && editables.has(e.pet_id))
+    .sort(porFechaYHora)[0];
+  const porInvitar = ctx.mascotas.find((m) => m.rol === "owner" && m.cuidadores.length === 1);
 
   return (
     <Avisos>
@@ -99,17 +117,17 @@ export default async function PaginaHoy({ searchParams }: PageProps<"/hoy">) {
             scroll={false}
             className={buttonClass("secondary", "min-h-11 shrink-0 border-line px-4")}
           >
-            {mes ? "Ver semana" : "Ver mes"}
+            {!mes ? "Ver mes" : dia === ctx.hoy || !dia ? "Ver hoy" : "Ver semana"}
           </Link>
         }
       />
       <div className="flex flex-col gap-4">
         {mes ? (
           <Calendario ctx={ctx} eventos={eventos} filtros={{ ...filtros, mes }} />
-        ) : (
+        ) : !esHoy ? (
           <Semana ctx={ctx} dias={semana} eventos={eventos} filtros={{ ...filtros, dia: dia ?? ctx.hoy }} />
-        )}
-        <div className="flex min-h-11 items-center justify-between gap-4 empty:hidden">
+        ) : null}
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 empty:hidden">
           {dia !== ctx.hoy && (
             <Link
               href={enlaceHoy(filtros, { mes: null, dia: null })}
@@ -119,7 +137,14 @@ export default async function PaginaHoy({ searchParams }: PageProps<"/hoy">) {
               Volver a hoy
             </Link>
           )}
-          {resumen && <p className="min-w-0 flex-1 font-semibold">{resumen}</p>}
+          {resumen && (
+            <div className="min-w-0 flex-1 basis-24">
+              <p className="font-semibold">{resumen}</p>
+              <span aria-hidden="true" className="mt-1.5 block h-2 overflow-hidden rounded-full bg-line">
+                <span className="block h-full rounded-full bg-primary" style={{ width: `${(100 * hechos) / total}%` }} />
+              </span>
+            </div>
+          )}
           {(personas.size > 1 || persona !== "todas") && (
             <FiltroPersona
               persona={persona}
@@ -127,21 +152,41 @@ export default async function PaginaHoy({ searchParams }: PageProps<"/hoy">) {
             />
           )}
         </div>
-        <DiaPorMascota
-          ctx={ctx}
-          dia={dia}
-          delDia={delDia}
-          atrasados={atrasados}
-          proximos={suyos(deHoy?.proximos)}
-        />
+        {esHoy ? (
+          <HoyPorUrgencia
+            ctx={ctx}
+            hora={diaYHora(new Date().toISOString(), ctx.timezone).hora}
+            fecha={fecha!}
+            delDia={delDia}
+            atrasados={atrasados}
+            proximos={suyos(deHoy?.proximos)}
+            sinRutina={sinRutina}
+          />
+        ) : (
+          <DiaPorMascota ctx={ctx} dia={dia} delDia={delDia} />
+        )}
         <List>
           <FilaEnlace
             href="/cuidados"
             title="Ver todos los cuidados"
             detail="Lo que se repite, cada cuánto y su historial"
           />
+          {esHoy && porInvitar && (
+            <FilaEnlace
+              href={`/mascotas/${porInvitar.id}/personas?invitar=1`}
+              title="Invitar a tu familia"
+              detail={`Para cuidar juntos a ${porInvitar.nombre}`}
+            />
+          )}
         </List>
       </div>
+      {ejemplo && (
+        <PedirAvisos
+          mascota={editables.get(ejemplo.pet_id)!}
+          titulo={ejemplo.plan.title}
+          cuando={`Le toca ${cuando(ejemplo.due_on, ctx.hoy)}${ejemplo.due_time ? ` ${aLas(ejemplo.due_time)}` : ""}`}
+        />
+      )}
     </Avisos>
   );
 }

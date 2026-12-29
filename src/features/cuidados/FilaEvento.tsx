@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ListRow } from "@/components/Card";
 import { Collar } from "@/components/Collar";
+import { cx } from "@/components/cx";
 import { Icono } from "@/components/Icono";
 import { puedeEditar, type Contexto, type Evento, type Mascota } from "./datos";
 import { Marca } from "./Marca";
@@ -17,12 +18,20 @@ export function FilaEvento({
   ctx,
   conFecha = false,
   fechaComoTitulo = false,
+  detalle,
+  alerta = false,
+  conMascota = false,
 }: {
   evento: Evento;
   ctx: Contexto;
   conFecha?: boolean;
   /** Para la página de un plan, donde el nombre se repetiría en cada fila. */
   fechaComoTitulo?: boolean;
+  /** Reemplaza la frase de quién y cuándo. */
+  detalle?: string;
+  alerta?: boolean;
+  /** Dice de quién es, para listas que mezclan mascotas. */
+  conMascota?: boolean;
 }) {
   const mascota = ctx.mascotas.find((m) => m.id === evento.pet_id);
   if (!mascota) return null;
@@ -34,6 +43,7 @@ export function FilaEvento({
 
   return (
     <ListRow
+      envuelve={conMascota}
       leading={
         esFuturo ? (
           conFecha && <Collar {...mascota} size="sm" />
@@ -57,11 +67,25 @@ export function FilaEvento({
         </Link>
       }
       detail={
-        fechaComoTitulo
-          ? detalleEvento(pendiente ? { ...evento, due_time: null } : evento, ctx)
-          : (conFecha ? detalleConFecha : detalleEvento)(evento, ctx)
+        <span className={cx("break-words", alerta && "text-danger")}>
+          {detalle ??
+            (fechaComoTitulo
+              ? detalleEvento(pendiente ? { ...evento, due_time: null } : evento, ctx)
+              : (conFecha ? detalleConFecha : detalleEvento)(evento, ctx))}
+        </span>
       }
-      trailing={<Icono nombre="adelante" className="size-5 text-muted" />}
+      trailing={
+        conMascota ? (
+          <span className="ml-auto flex max-w-3/5 min-w-0 items-center gap-1.5 text-sm text-muted">
+            <span aria-hidden="true" className="truncate">
+              {mascota.nombre}
+            </span>
+            <Collar {...mascota} size="sm" />
+          </span>
+        ) : (
+          <Icono nombre="adelante" className="size-5 text-muted" />
+        )
+      }
     />
   );
 }

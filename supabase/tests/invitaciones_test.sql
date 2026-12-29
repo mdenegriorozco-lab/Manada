@@ -12,17 +12,29 @@ create function t.id(who int) returns uuid language sql as
 create function t.sirve(link text) returns boolean language sql as
   $$ select exists (select 1 from public.preview_invitation(link)) $$;
 
+grant usage on schema t to anon;
 insert into auth.users (id) select t.id(n) from generate_series(1, 4) n;
 select t.soy(1);
 create temp table p as select public.create_pet('Luna', 'dog') as id;
 insert into public.pet_members select id, t.id(n), 'owner' from p, generate_series(2, 4) n;
 
 create temp table l (quien int, link text);
+grant select on l to anon;
 insert into l select 1, token from public.create_invitation((select id from p), 'viewer');
 select t.soy(2); insert into l select 2, token from public.create_invitation((select id from p), 'caregiver');
 select t.soy(3); insert into l select 3, token from public.create_invitation((select id from p), 'caregiver');
 select t.soy(4); insert into l select 4, token from public.create_invitation((select id from p), 'caregiver');
 select t.igual('todos sirven', (select bool_and(t.sirve(link)) from l), true);
+
+-- El link dice quién invita, incluso a quien aún no tiene cuenta. Un código falso no dice nada.
+update public.profiles set display_name = '  Rosa ' where id = t.id(1);
+set local role anon;
+select t.igual('quién invita',
+  (select invited_by from public.preview_invitation((select link from l where quien = 1))), 'Rosa');
+select t.igual('sin nombre, vacío',
+  (select invited_by from public.preview_invitation((select link from l where quien = 2))), '');
+select t.igual('código falso', (select count(*)::int from public.preview_invitation('x')), 0);
+reset role;
 
 select t.soy(1);
 delete from public.pet_members where user_id = t.id(2);
